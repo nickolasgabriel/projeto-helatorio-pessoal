@@ -36,10 +36,10 @@ typedef struct {
 } Atividades;
 
 typedef struct {
-char descricao[100];
-int pontuacao;
-int codigoDeAtividadeRelacionada;
-int codigoDaProximaPerguntaPossivel;
+    char descricao[100];
+    int pontuacao;
+    int codigoDeAtividadeRelacionada;
+    int codigoDaProximaPerguntaPossivel;
 } Alternativa;
 
 typedef struct {
@@ -78,7 +78,7 @@ void criandoCategorias(Categoria categorias[]) {
     categorias[3].quantidadeDeVezesEscolhidas = 0;
 
     categorias[4].codigo = 4;
-    strcpy(categorias[4].nome, "tomada de decisão");
+    strcpy(categorias[4].nome, "decisão");
     categorias[4].pontuacao = 0;
     categorias[4].quantidadeDeVezesEscolhidas = 0;
 }
@@ -662,7 +662,7 @@ int escolherNumeroDeInteracoes(){
     }while(escolha == -1);
 }
 
-int escolherAlternativa(Questao questao[], Categoria categoria[], Atividades atividades[], int questaoEscolhida){
+int escolherAlternativa(Questao questao[], Categoria categoria[], Atividades atividades[], int questaoEscolhida, int atividadesEscolhidasAntes[], int contInteracoes){
     int alternativa;
     do{
         scanf("%d", &alternativa);
@@ -674,6 +674,7 @@ int escolherAlternativa(Questao questao[], Categoria categoria[], Atividades ati
     categoria[questao[questaoEscolhida].categoria].pontuacao += questao[questaoEscolhida].alternativas[alternativa].pontuacao;
     if(questao[questaoEscolhida].alternativas[alternativa].codigoDeAtividadeRelacionada != -1){
         atividades[questao[questaoEscolhida].alternativas[alternativa].codigoDeAtividadeRelacionada].quantidadeDeVezesEscolhidas += 1;
+        atividadesEscolhidasAntes[contInteracoes] = questao[questaoEscolhida].alternativas[alternativa].codigoDeAtividadeRelacionada;
     }
     return questao[questaoEscolhida].alternativas[alternativa].codigoDaProximaPerguntaPossivel;
 }
@@ -691,21 +692,226 @@ float calcularNivel(Categoria categorias[], int idDaCategoria){
     if((categorias[idDaCategoria].quantidadeDeVezesEscolhidas * 3) == 0){
         return 0;
     }else{
-        printf("\n\n%f\n\n", (categorias[idDaCategoria].pontuacao / (categorias[idDaCategoria].quantidadeDeVezesEscolhidas * 3.0)) * 100.0);
         return (categorias[idDaCategoria].pontuacao / (categorias[idDaCategoria].quantidadeDeVezesEscolhidas * 3.0)) * 100.0;
     }
 }
 
-void gerarRelatorio(Usuario usuario, Categoria categoria[], Atividades atividades[], int numeroInteracoes){
-    printf("=================================\n");
-    printf("              PERFIL             \n");
-    printf("=================================\n\n");
-    printf("Usuário: %s\n", usuario.nome);
-    printf("Idade: %d\n\n", usuario.idade);
-    printf("=================================\n");
-    printf("            RELÁTORIO            \n");
-    printf("=================================\n\n");
+void mensagemIdade(int idade, Categoria categoria[], int categoriaComMaiorPorcentagem, float porcentagem) {
+    char faixaEtaria[31];
+    char nivelPorcentagem[31];
 
+    if (idade < 11) {
+        strcpy(faixaEtaria, "crianca");
+    } else if (idade < 15) {
+        strcpy(faixaEtaria, "pre-adolescente");
+    } else if (idade < 18) {
+        strcpy(faixaEtaria, "adolescente");
+    } else if (idade < 22) {
+        strcpy(faixaEtaria, "jovem adulto");
+    } else if (idade < 35) {
+        strcpy(faixaEtaria, "adulto jovem");
+    } else if (idade < 60) {
+        strcpy(faixaEtaria, "adulto");
+    } else {
+        strcpy(faixaEtaria, "idoso");
+    }
+
+    if (porcentagem < 40.0f) {
+        strcpy(nivelPorcentagem, "muito(a) baixo(a)");
+    } else if (porcentagem < 60.0f) {
+        strcpy(nivelPorcentagem, "razoavel");
+    } else if (porcentagem < 80.0f) {
+        strcpy(nivelPorcentagem, "forte");
+    } else {
+        strcpy(nivelPorcentagem, "muito(a) alta");
+    }
+
+    printf("Como %s, seu destaque é %s em %s.\n",
+           faixaEtaria, nivelPorcentagem,
+           categoria[categoriaComMaiorPorcentagem].nome);
+
+    switch (categoriaComMaiorPorcentagem) {
+        case 0:
+            if (idade < 15) {
+                if (porcentagem < 40.0f)
+                    printf("Ainda esta bem no comeco para manter o ritmo, mas com calma e ajuda voce pega o jeito!\n");
+                else if (porcentagem < 60.0f)
+                    printf("Ja consegue fazer suas coisinhas no ritmo certo, sem perder a graca de brincar.\n");
+                else if (porcentagem < 80.0f)
+                    printf("Mandando muito bem para sua idade! Faz o que precisa e ainda sobra tempo para curtir.\n");
+                else
+                    printf("Impressionante para a sua idade: entrega tudo com foco e ainda sobra energia!\n");
+            } else if (idade < 60) {
+                if (porcentagem < 40.0f)
+                    printf("A produtividade ta baixa: sem desculpa, e hora de cortar distracoes e comecar a entregar.\n");
+                else if (porcentagem < 60.0f)
+                    printf("Da para produzir, mas ainda oscila demais. Ajuste o foco se quiser resultados mais firmes.\n");
+                else if (porcentagem < 80.0f)
+                    printf("Bom ritmo de entrega: voce toca o que importa sem enrolar tanto.\n");
+                else
+                    printf("Enquanto muita gente ainda procura o carregador, voce ja entregou, revisou e pegou o cafe!\n");
+            } else {
+                if (porcentagem < 40.0f)
+                    printf("No seu ritmo atual, o importante e ir no seu tempo e aproveitar o dia com tranquilidade.\n");
+                else if (porcentagem < 60.0f)
+                    printf("Mantem uma rotina equilibrada e sem pressa desnecessaria, no seu proprio compasso.\n");
+                else if (porcentagem < 80.0f)
+                    printf("Otima constancia! Mostra que experiencia ajuda a fazer o que importa sem correria.\n");
+                else
+                    printf("Elogio total: manter produtividade alta nessa fase e pura sabedoria e ritmo de vida!\n");
+            }
+            break;
+
+        case 1:
+            if (idade < 15) {
+                if (porcentagem < 40.0f)
+                    printf("Desanimar rapido acontece quando a coisa aperta, mas tentar de novo faz parte de crescer.\n");
+                else if (porcentagem < 60.0f)
+                    printf("Ja segura as pontas em varios desafios; com mais um pouquinho, vai longe!\n");
+                else if (porcentagem < 80.0f)
+                    printf("Muito firme para quem ainda ta crescendo! Quando empaca, procura um jeito de resolver.\n");
+                else
+                    printf("Que garra para a sua idade! Cai, sacode a poeira e tenta de novo ate dar certo.\n");
+            } else if (idade < 60) {
+                if (porcentagem < 40.0f)
+                    printf("Persistencia baixa: parar no primeiro perrengue segura seu avanco. É hora de criar mais casca.\n");
+                else if (porcentagem < 60.0f)
+                    printf("Resiste ate certo ponto, mas ainda cede quando exige mais tempo ou esforco.\n");
+                else if (porcentagem < 80.0f)
+                    printf("Boa resistência: quando o problema aperta, voce nao larga mao facil.\n");
+                else
+                    printf("Cai, levanta, sacode a poeira e pergunta se tem mais obstaculo. Teimosia do bem!\n");
+            } else {
+                if (porcentagem < 40.0f)
+                    printf("Sem pressa para forcar alem da conta: o mais importante e cuidar de voce no seu ritmo.\n");
+                else if (porcentagem < 60.0f)
+                    printf("Mostra firmeza na medida certa, escolhendo bem onde vale gastar energia.\n");
+                else if (porcentagem < 80.0f)
+                    printf("Bela firmeza! A vivencia deixa claro o que vale a pena sustentar ate o fim.\n");
+                else
+                    printf("Admiravel demais: manter persistencia tao alta nessa fase e um exemplo de forca e vivencia!\n");
+            }
+            break;
+
+        case 2:
+            if (idade < 15) {
+                if (porcentagem < 40.0f)
+                    printf("Tudo meio espalhado ainda, normal na sua idade — comecar guardando uma coisa por vez ja ajuda.\n");
+                else if (porcentagem < 60.0f)
+                    printf("Ja consegue separar algumas coisas, mesmo que de vez em quando vire bagunca.\n");
+                else if (porcentagem < 80.0f)
+                    printf("Bem organizado para a sua idade! Sabe onde estao suas coisas e o que vem primeiro.\n");
+                else
+                    printf("Organizacao exemplar para a sua idade! Ate os brinquedos e tarefas parecem ter lugar certo.\n");
+            } else if (idade < 60) {
+                if (porcentagem < 40.0f)
+                    printf("Desorganizacao pesa caro: deixar tudo solto e em cima da hora so multiplica o aperto.\n");
+                else if (porcentagem < 60.0f)
+                    printf("Tem alguma ordem, mas ainda falta constancia para nao deixar acumular.\n");
+                else if (porcentagem < 80.0f)
+                    printf("Boa organizacao: voce planeja e mantem o controle da maior parte das tarefas.\n");
+                else
+                    printf("Aposto que cada item tem seu lugar e sua lista tem sublista. Ordem de respeito!\n");
+            } else {
+                if (porcentagem < 40.0f)
+                    printf("Nao precisa de rigidez excessiva: uma rotina simples e leve ja resolve bem o dia a dia.\n");
+                else if (porcentagem < 60.0f)
+                    printf("Mantem uma ordem pratica e funcional, sem complicar o que nao precisa.\n");
+                else if (porcentagem < 80.0f)
+                    printf("Muito bem estruturado! Mostra cuidado e clareza para conduzir o cotidiano.\n");
+                else
+                    printf("De tirar o chapeu: manter esse nivel de organizacao e clareza e um grande merito!\n");
+            }
+            break;
+
+        case 3:
+            if (idade < 15) {
+                if (porcentagem < 40.0f)
+                    printf("Ser mais quieto ou timido e super normal na sua idade; cada um se solta no seu tempo.\n");
+                else if (porcentagem < 60.0f)
+                    printf("Conversa e brinca bem quando se sente a vontade com a turma.\n");
+                else if (porcentagem < 80.0f)
+                    printf("Bem sociavel! Faz amizade facil e sabe compartilhar bons momentos.\n");
+                else
+                    printf("Cheio de energia para fazer amigos e animar qualquer roda de conversa!\n");
+            } else if (idade < 60) {
+                if (porcentagem < 40.0f)
+                    printf("Sociabilidade baixa: se isolar demais pode travar trocas importantes. Vale puxar mais conversa.\n");
+                else if (porcentagem < 60.0f)
+                    printf("Interage quando necessario, mas ainda fica mais na sua do que poderia.\n");
+                else if (porcentagem < 80.0f)
+                    printf("Boa facilidade de troca: sabe dialogar e trabalhar bem com outras pessoas.\n");
+                else
+                    printf("Puxa assunto em qualquer lugar e faz conexao facil. O mundo e o seu grupo!\n");
+            } else {
+                if (porcentagem < 40.0f)
+                    printf("Prefere momentos mais calmos e seletivos, o que e perfeitamente natural e respeitavel.\n");
+                else if (porcentagem < 60.0f)
+                    printf("Mantem boas trocas sem precisar de agito o tempo todo.\n");
+                else if (porcentagem < 80.0f)
+                    printf("Presenca agradavel e acolhedora! Conversas com voce costumam render boas trocas.\n");
+                else
+                    printf("Que riqueza de convivio: manter tanta abertura e troca com as pessoas e inspirador!\n");
+            }
+            break;
+
+        case 4:
+            if (idade < 15) {
+                if (porcentagem < 40.0f)
+                    printf("Escolher ainda da duvida as vezes, e isso e parte de aprender a decidir sozinho.\n");
+                else if (porcentagem < 60.0f)
+                    printf("Ja consegue escolher bem na maioria das situacoes simples do dia.\n");
+                else if (porcentagem < 80.0f)
+                    printf("Decide com bastante seguranca para a sua idade, pensando no que vai fazer.\n");
+                else
+                    printf("Resolve escolhas com rapidez e clareza muito acima da media para a sua idade!\n");
+            } else if (idade < 60) {
+                if (porcentagem < 40.0f)
+                    printf("Decisao fraca: ficar em cima do muro ou agir no impulso custa caro. Hora de avaliar melhor.\n");
+                else if (porcentagem < 60.0f)
+                    printf("Decide razoavelmente, mas as vezes demora demais ou pesa pouco as consequencias.\n");
+                else if (porcentagem < 80.0f)
+                    printf("Boa capacidade de escolha: pesa o cenario e segue em frente com firmeza.\n");
+                else
+                    printf("Enquanto outros passam 40 minutos em duvida, voce ja decidiu e partiu para a acao!\n");
+            } else {
+                if (porcentagem < 40.0f)
+                    printf("Sem pressa para decidir: o importante e escolher com calma e sem peso.\n");
+                else if (porcentagem < 60.0f)
+                    printf("Avalia as opcoes com cautela e sem necessidade de correria.\n");
+                else if (porcentagem < 80.0f)
+                    printf("Escolhas ponderadas e seguras, refletindo a experiencia acumulada ao longo da vida.\n");
+                else
+                    printf("Clareza e seguranca admiraveis para decidir — resultado de muita experiencia de vida!\n");
+            }
+            break;
+    }
+}
+
+void imprimirBarraColorida(float porcentagem) {
+    int preenchidos = (int)((porcentagem / 100.0f) * 33);
+
+    char cor[20];
+    if (porcentagem < 45.0f) {
+        strcpy(cor, "\033[36m");
+    } else if (porcentagem < 75.0f ) {
+        strcpy(cor, "\033[33m");
+    } else {
+        strcpy(cor, "\033[32m");
+    }
+
+    printf("%s", cor);
+    for (int i = 0; i < 33; i++) {
+        if (i < preenchidos) {
+            printf("#");
+        } else {
+            printf("-");
+        }
+    }
+    printf("\033[0m\n\n");
+}
+
+void gerarRelatorio(Usuario usuario, Categoria categoria[], Atividades atividades[], int numeroInteracoes){
     float porcentagemNivel[5];
     for(int i = 0; i < 5; i++){
         porcentagemNivel[i] = calcularNivel(categoria, i);
@@ -728,15 +934,69 @@ void gerarRelatorio(Usuario usuario, Categoria categoria[], Atividades atividade
         maiorNumAtividades[i] = atividades[i].quantidadeDeVezesEscolhidas;
     }
 
-    printf("Nível de %s é cerca de %.2f%%\n", categoria[categoriaComMaiorPorcentagem].nome, maior);
-    printf("Atividade dominante: %s\n", atividades[atividadeMaisEscolhida].nome);
+    printf("=================================\n");
+    printf("              PERFIL             \n");
+    printf("=================================\n\n");
+    printf("Usuário: %s\n", usuario.nome);
+    printf("Idade: %d\n", usuario.idade);
+    printf("Atividade preferida: %s\n", atividades[atividadeMaisEscolhida].nome);
+    printf("Comportamento predominante: %s\n\n", categoria[categoriaComMaiorPorcentagem].nome);
+    fflush(stdout);
+    pausarSegundos(1);
+    system("cls");
+
+    for(int i=0; i < 5; i++){
+        printf("=================================\n");
+        printf("              PERFIL             \n");
+        printf("=================================\n\n");
+        printf("Usuário: %s\n", usuario.nome);
+        printf("Idade: %d\n", usuario.idade);
+        printf("Atividade preferida: %s\n", atividades[atividadeMaisEscolhida].nome);
+        printf("Comportamento predominante: %s\n\n", categoria[categoriaComMaiorPorcentagem].nome);
+        printf("Gerando relatório");
+        printf(".");
+        fflush(stdout);
+        pausarSegundos(1);
+        printf(".");
+        fflush(stdout);
+        pausarSegundos(1);
+        printf(".");
+        fflush(stdout);
+        pausarSegundos(1.5);
+        system("cls");
+    }
+
+    printf("=================================\n");
+    printf("              PERFIL             \n");
+    printf("=================================\n\n");
+    printf("Usuário: %s\n", usuario.nome);
+    printf("Idade: %d\n", usuario.idade);
+    printf("Atividade preferida: %s\n", atividades[atividadeMaisEscolhida].nome);
+    printf("Comportamento predominante: %s\n\n", categoria[categoriaComMaiorPorcentagem].nome);
+
+    printf("=================================\n");
+    printf("            RELÁTORIO            \n");
+    printf("=================================\n\n");
+
+    printf("Nível de %s       %.1f%%\n\n", categoria[categoriaComMaiorPorcentagem].nome, maior);
+    imprimirBarraColorida(maior);
+    mensagemIdade(usuario.idade, categoria, categoriaComMaiorPorcentagem, maior);
 
 }
 
 int main(){
-    setlocale(LC_ALL, "");
+    setlocale(LC_ALL, "Portuguese_Brazil.1252");
+
     Categoria categorias[MAX_CATEGORIAS];
     Atividades atividades[MAX_ATIVIDADES];
+
+    //TESTAR ESSA FUNCIONALIDADE
+    //!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    //!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    int atividadesEscolhidasAntes[MAX_ATIVIDADES][MAX_ATIVIDADES];
+    //!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    //!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
     Questao questoes[50];
     Usuario usuario;
 
@@ -744,9 +1004,10 @@ int main(){
     criandoAtividades(atividades);
     criandoQuestoes(questoes);
 
-    inicializarSistema();
+    //inicializarSistema();
     cadastrarUsuario(&usuario);
     int numeroInteracoes = escolherNumeroDeInteracoes();
+    int valoresTemporarios[2] = {0}, contIntercaoes = 0;
 
     srand((unsigned int)time(NULL));
     int questaoEscolhida = -1;
@@ -758,7 +1019,7 @@ int main(){
     int indiceDeNumerosEscolhidos = 0;
 
     while(numeroInteracoes > 0){
-        int questaoJaFoiEscolhida = 1;
+        int questaoJaFoiEscolhida = 1, contInteracoes = 0;
         if(questaoEscolhida < 0 || verificarSeQuestaoJaFoiSelecionada(questaoEscolhida, questoesJaEscolhidas)){
             while(questaoJaFoiEscolhida){
                 questaoEscolhida = rand() % 50;
@@ -772,8 +1033,12 @@ int main(){
         }
 
         mostrarQuestaos(questoes, questaoEscolhida, categorias);
-        questaoEscolhida = escolherAlternativa(questoes, categorias, atividades, questaoEscolhida);
-
+        questaoEscolhida = escolherAlternativa(questoes, categorias, atividades, questaoEscolhida, valoresTemporarios, contInteracoes);
+        contInteracoes++;
+        if(contInteracoes > 1){
+            atividadesEscolhidasAntes[valoresTemporarios[0]][valoresTemporarios[1]]++;
+            contInteracoes = 0;
+        }
         numeroInteracoes--;
     }
     pausarSegundos(1);
