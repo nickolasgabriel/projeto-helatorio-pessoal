@@ -64,6 +64,9 @@ int verificarIdade(int idadeDoUsuario);
 
 int escolherNumeroDeInteracoes();
 void textoQuantidadeDePerguntas();
+
+void mostrarQuestao(Questao questao, Categoria categorias[]);
+int lerAlternativa(Questao questao, Categoria categorias[]);
 //=============================================================================
 //=============================================================================
 int main(){
@@ -76,12 +79,15 @@ int main(){
     Roteiro roteiros[MAX_ROTEIROS];
 
     //cadastrando usuario
-    cadastrarUsuario(&usuario);
+    //cadastrarUsuario(&usuario);
     //quantidade de interações
-    usuario.quantidadeDeInteracoes = escolherNumeroDeInteracoes();
+    //usuario.quantidadeDeInteracoes = escolherNumeroDeInteracoes();
 
+    int roteiroEscolhido = rand() % 6;
+    int codigoQuestaoSelecionada = roteiros[roteiroEscolhido].primeiraQuestao;
     for(int i = usuario.quantidadeDeInteracoes; i > 0; i--){
-        int roteiroEscolhido = rand() % 6;
+        mostrarQuestao(questoes[codigoQuestaoSelecionada], categorias);
+        codigoQuestaoSelecionada = lerAlternativa(questoes[codigoQuestaoSelecionada], categorias);
     }
 
     return 0;
@@ -172,4 +178,28 @@ void textoQuantidadeDePerguntas(){
     printf("2 - 30 perguntas\n");
     printf("3 - 40 perguntas\n");
     printf("4 - Personalizado\n");
+}
+
+void mostrarQuestao(Questao questao, Categoria categorias[]){
+    categorias[questao.categoria].quantidadeDeVezesEscolhidas++;
+
+    printf("\n%s\n\n", questao.enunciado);
+
+    for (int i = 0; i < MAX_ALTERNATIVAS; i++) {
+        printf("%d - %s\n", i, questao.alternativas[i].descricao);
+    }
+}
+int lerAlternativa(Questao questao, Categoria categorias[]){
+    int alternativa;
+    do{
+        scanf("%d", &alternativa);
+        getchar();
+        if(alternativa < 0 || alternativa > 3){
+            printf("ERRO! Escolha apenas uma das opções acima... \n");
+        }
+    }while(alternativa < 0 || alternativa > 3);
+
+    categorias[questao.categoria].pontuacao += questao.alternativas[alternativa].pontuacaoQueAAlternativaVale;
+
+    return questao.alternativas[alternativa].codigoDeAtividadeRelacionada;
 }
